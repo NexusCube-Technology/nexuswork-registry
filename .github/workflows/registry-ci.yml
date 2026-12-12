@@ -1,0 +1,22 @@
+name: Registry Validate & Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 静态校验插件与工作空间套装并核对 market-index.json
+        run: node scripts/validate-and-build.mjs --check

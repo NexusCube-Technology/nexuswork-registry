@@ -1,0 +1,112 @@
+{
+  "spec": {
+    "key": "bundle-customer-support",
+    "displayName": "客户工单与售后交付套装",
+    "subtitle": "售前咨询、售后工单排查与知识库沉淀的人机协同工作空间",
+    "description": "开箱即用的客户支持蓝图：预置「客户工单」与「售后知识条目」两类核心实体，内置智能体自动初诊与人工审核回复双阶段工作流，推荐搭配飞书群通知与通用 Webhook 插件。",
+    "version": "1.0.0",
+    "author": "NexusWork Community",
+    "minPlatformVersion": "1.4.0",
+    "homepage": "https://github.com/nexuswork/nexuswork-registry/tree/main/bundles/bundle-customer-support",
+    "tags": ["support", "ticket", "customer-service", "knowledge-base"],
+    "defaultLeaseTtlSec": 180,
+    "featureFlags": {
+      "ui.externalPanels": true,
+      "ui.artifactDiff": true,
+      "workflow.guards": true,
+      "prompt.extLinks": true
+    },
+    "plugins": [
+      {
+        "pluginKey": "feishu_notify",
+        "recommended": true,
+        "enabled": true,
+        "note": "高优工单升级与待人工回复告警实时推送到客服值班群"
+      },
+      {
+        "pluginKey": "generic_webhook",
+        "recommended": true,
+        "enabled": true,
+        "note": "与外部 CRM 或工单入口系统双向同步状态"
+      }
+    ]
+  },
+  "blueprint": {
+    "artifacts": [
+      {
+        "artifactKey": "diagnosis_report",
+        "name": "智能体初诊与答复草稿",
+        "description": "包含问题归类、根因排查结论、建议回复话术与是否需要升级研发的判定依据",
+        "contentType": "text/markdown",
+        "scope": 2
+      },
+      {
+        "artifactKey": "kb_summary",
+        "name": "FAQ 知识库沉淀稿",
+        "description": "可复用的标准排障步骤与客户常见问题解答",
+        "contentType": "text/markdown",
+        "scope": 2
+      }
+    ],
+    "prompts": [
+      {
+        "promptKey": "support_ticket_triage_prompt",
+        "name": "客户工单智能初诊提示词",
+        "description": "指导智能体基于工单描述、附件截图与历史同类经验输出结构化排查结论与客户回复草稿",
+        "template": "你是专业的技术支持工程师。请严格基于工单事实与附件信息，先复述客户现象，再给出 1~3 个最可能根因与可执行排查步骤，最后起草礼貌、清晰、不过度承诺的客户回复草稿。若涉及账户敏感变更或疑似线上缺陷，务必挂起至人工待决策台。",
+        "scope": 2
+      }
+    ],
+    "workflows": [
+      {
+        "workflowKey": "wf_support_ticket",
+        "name": "客户工单人机协同流",
+        "entityTypeKey": "ticket",
+        "version": 1,
+        "nodes": [
+          { "key": "intake", "name": "待受理", "ownerType": "HUMAN", "isInitial": true },
+          { "key": "agent_triage", "name": "智能体初诊", "ownerType": "AGENT" },
+          { "key": "human_review", "name": "人工复核回复", "ownerType": "HUMAN" },
+          { "key": "resolved", "name": "已解决", "ownerType": "HUMAN", "isTerminal": true }
+        ],
+        "transitions": [
+          { "from": "intake", "to": "agent_triage", "label": "交由智能体初诊" },
+          { "from": "agent_triage", "to": "human_review", "label": "提交初诊与回复草稿" },
+          { "from": "human_review", "to": "resolved", "label": "确认回复并结单" },
+          { "from": "human_review", "to": "agent_triage", "label": "补充线索重查" }
+        ]
+      }
+    ],
+    "entityTypes": [
+      {
+        "typeKey": "ticket",
+        "displayName": "客户工单",
+        "codePrefix": "TKT",
+        "promptKey": "support_ticket_triage_prompt",
+        "workflowKey": "wf_support_ticket",
+        "leaseTtlSec": 180,
+        "maxReclaims": 3,
+        "attributeKeys": ["customer_name", "severity", "channel"],
+        "attributeSpecs": [
+          { "key": "customer_name", "label": "客户名称", "type": "text", "requiredOnCreate": true },
+          { "key": "severity", "label": "影响等级", "type": "select", "options": ["P0-阻断", "P1-严重", "P2-一般", "P3-咨询"], "requiredOnCreate": true },
+          { "key": "channel", "label": "来源渠道", "type": "text", "requiredOnCreate": false }
+        ],
+        "sortOrder": 10
+      },
+      {
+        "typeKey": "kb_article",
+        "displayName": "售后知识条目",
+        "codePrefix": "KB",
+        "leaseTtlSec": 180,
+        "maxReclaims": 3,
+        "attributeKeys": ["category", "audience"],
+        "attributeSpecs": [
+          { "key": "category", "label": "知识分类", "type": "text", "requiredOnCreate": false },
+          { "key": "audience", "label": "适用对象", "type": "select", "options": ["客户公开", "内部支持"], "requiredOnCreate": false }
+        ],
+        "sortOrder": 20
+      }
+    ]
+  }
+}

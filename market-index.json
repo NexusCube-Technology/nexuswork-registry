@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "1.0",
+  "name": "NexusWork 开源社区市场",
+  "description": "NexusWork 官方开源社区插件与工作空间套装索引源，通过 GitHub PR 审核上架。",
+  "maintainer": "NexusWork Community",
+  "homepage": "https://github.com/nexuswork/nexuswork-registry",
+  "updatedAt": "2026-12-12T13:18:57Z",
+  "plugins": [
+    {
+      "key": "example_jira_sync",
+      "displayName": "Jira 工单联动（远程示例插件）",
+      "subtitle": "双向同步 Jira Issue 状态、在实体详情展示 L2 富组件卡片与 L3 沙箱视图",
+      "version": "1.0.0",
+      "author": "NexusWork Community",
+      "category": "integration",
+      "description": "演示如何通过远程 HTTP 插件协议将 Jira 工单系统接入 NexusWork，支持实体详情富指标块（L2）、跨源沙箱嵌入式视图（L3）、快捷同步动作与工作流流转前门禁校验。",
+      "manifestUrl": "plugins/example-jira-sync/manifest.json",
+      "readmeUrl": "plugins/example-jira-sync/README.md",
+      "homepage": "https://github.com/nexuswork/nexuswork-registry/tree/main/plugins/example-jira-sync",
+      "minPlatformVersion": "1.4.0",
+      "tags": [
+        "jira",
+        "issue-tracker",
+        "remote-http",
+        "example"
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "key": "bundle-customer-support",
+      "displayName": "客户工单与售后交付套装",
+      "subtitle": "售前咨询、售后工单排查与知识库沉淀的人机协同工作空间",
+      "version": "1.0.0",
+      "author": "NexusWork Community",
+      "description": "开箱即用的客户支持蓝图：预置「客户工单」与「售后知识条目」两类核心实体，内置智能体自动初诊与人工审核回复双阶段工作流，推荐搭配飞书群通知与通用 Webhook 插件。",
+      "manifestUrl": "bundles/bundle-customer-support/bundle.json",
+      "readmeUrl": "bundles/bundle-customer-support/README.md",
+      "homepage": "https://github.com/nexuswork/nexuswork-registry/tree/main/bundles/bundle-customer-support",
+      "minPlatformVersion": "1.4.0",
+      "entityCount": 2,
+      "recommendedPlugins": [
+        "feishu_notify",
+        "generic_webhook"
+      ],
+      "tags": [
+        "support",
+        "ticket",
+        "customer-service",
+        "knowledge-base"
+      ]
+    }
+  ]
+}
