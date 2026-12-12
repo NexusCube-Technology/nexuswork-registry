@@ -7,6 +7,6 @@
   "category": "integration",
   "description": "演示如何通过远程 HTTP 插件协议将 Jira 工单系统接入 NexusWork，支持实体详情富指标块（L2）、跨源沙箱嵌入式视图（L3）、快捷同步动作与工作流流转前门禁校验。",
   "minPlatformVersion": "1.4.0",
-  "homepage": "https://github.com/nexuswork/nexuswork-registry/tree/main/plugins/example-jira-sync",
+  "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry/tree/main/plugins/example-jira-sync",
   "tags": ["jira", "issue-tracker", "remote-http", "example"]
 }

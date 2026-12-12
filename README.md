@@ -21,7 +21,7 @@ nexuswork-registry/
 ## 如何在 NexusWork 中订阅本索引源
 
 1. 打开 NexusWork 管理中心 → **插件中心** → 点击顶栏 **「索引源」** → **「添加索引源」**；
-2. 选择 **独立 Git 仓库（GitHub / GitLab）**，填写本仓库地址（例如 `https://github.com/<org>/nexuswork-registry`），分支填 `main`，路径填 `market-index.json`；
+2. 选择 **独立 Git 仓库（GitHub / GitLab）**，填写本仓库地址（`https://github.com/NexusCube-Technology/nexuswork-registry`），分支填 `main`，路径填 `market-index.json`；
 3. 点击 **「保存并立即校验同步」** 后，所有插件与工作空间套装会直接融合展示在插件市场中，支持一键阅读 README、校验版本兼容性并安装/升级。
 
 ## 如何提交新插件或工作空间套装（PR 流程）

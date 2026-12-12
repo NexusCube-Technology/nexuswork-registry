@@ -7,7 +7,7 @@
     "version": "1.0.0",
     "author": "NexusWork Community",
     "minPlatformVersion": "1.4.0",
-    "homepage": "https://github.com/nexuswork/nexuswork-registry/tree/main/bundles/bundle-customer-support",
+    "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry/tree/main/bundles/bundle-customer-support",
     "tags": ["support", "ticket", "customer-service", "knowledge-base"],
     "defaultLeaseTtlSec": 180,
     "featureFlags": {
