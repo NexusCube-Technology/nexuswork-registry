@@ -4,8 +4,35 @@
   "description": "NexusWork 官方开源社区插件与工作空间套装索引源，通过 GitHub PR 审核上架。",
   "maintainer": "NexusWork Community",
   "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry",
-  "updatedAt": "2026-12-12T13:44:50Z",
+  "updatedAt": "2026-12-16T10:03:43.208Z",
   "plugins": [
+    {
+      "key": "dingtalk_notification",
+      "displayName": "钉钉群机器人通知",
+      "subtitle": "钉钉群加签安全推送、交互卡片与 Markdown、定向 @ 提醒、手动播报与受控 MCP 通知",
+      "version": "1.0.0",
+      "author": "NexusWork Official",
+      "category": "notification",
+      "description": "将待决策提醒、线上缺陷告警、发版上线喜报与人机接力事件实时推送至钉钉群，支持加签安全校验、交互卡片与 Markdown 排版、定向 @ 提醒、手动播报与受控 AI MCP 工具。",
+      "minPlatformVersion": "0.1.1",
+      "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-dingtalk",
+      "runtime": {
+        "type": "container",
+        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-dingtalk:1.0.0",
+        "port": 8080,
+        "healthPath": "/healthz",
+        "cpuLimit": "200m",
+        "memoryLimit": "128Mi"
+      },
+      "tags": [
+        "dingtalk",
+        "notification",
+        "alert",
+        "mcp"
+      ],
+      "manifestUrl": "plugins/dingtalk-notification/manifest.json",
+      "readmeUrl": "plugins/dingtalk-notification/README.md"
+    },
     {
       "key": "example_jira_sync",
       "displayName": "Jira 工单联动（远程示例插件）",
@@ -14,16 +41,72 @@
       "author": "NexusWork Community",
       "category": "integration",
       "description": "演示如何通过远程 HTTP 插件协议将 Jira 工单系统接入 NexusWork，支持实体详情富指标块（L2）、跨源沙箱嵌入式视图（L3）、快捷同步动作与工作流流转前门禁校验。",
-      "manifestUrl": "plugins/example-jira-sync/manifest.json",
-      "readmeUrl": "plugins/example-jira-sync/README.md",
-      "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry/tree/main/plugins/example-jira-sync",
       "minPlatformVersion": "1.4.0",
+      "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry/tree/main/plugins/example-jira-sync",
       "tags": [
         "jira",
         "issue-tracker",
         "remote-http",
         "example"
-      ]
+      ],
+      "manifestUrl": "plugins/example-jira-sync/manifest.json",
+      "readmeUrl": "plugins/example-jira-sync/README.md"
+    },
+    {
+      "key": "nacos_config",
+      "displayName": "Nacos 配置中心协同",
+      "subtitle": "发布单配置脱敏预览、DEV/PROD 键级 Diff、只读/受控写 MCP 工具与漂移巡检",
+      "version": "1.1.0",
+      "author": "NexusWork Official",
+      "category": "registry",
+      "description": "兼容开源 Nacos 1.x/2.x 与阿里云 MSE Nacos，支持无鉴权/账号密码/Bearer/MSE AK-SK 四种通用鉴权。在发布工作流中直接查看自动脱敏的线上配置、MD5、变更历史与环境 Diff，并向 AI 暴露受控 MCP 工具与流转门禁。",
+      "minPlatformVersion": "0.1.1",
+      "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-nacos",
+      "runtime": {
+        "type": "container",
+        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-nacos:1.1.0",
+        "port": 8080,
+        "healthPath": "/healthz",
+        "cpuLimit": "200m",
+        "memoryLimit": "256Mi"
+      },
+      "tags": [
+        "nacos",
+        "mse",
+        "config-center",
+        "release-guard",
+        "mcp"
+      ],
+      "manifestUrl": "plugins/nacos-config/manifest.json",
+      "readmeUrl": "plugins/nacos-config/README.md"
+    },
+    {
+      "key": "wecom_notification",
+      "displayName": "企业微信群机器人通知",
+      "subtitle": "企业微信色彩 Markdown 与模板卡片推送、定向 @ 强提醒、手动播报与受控 MCP 通知",
+      "version": "1.0.0",
+      "author": "NexusWork Official",
+      "category": "notification",
+      "description": "将待决策提醒、线上缺陷告警、发版上线喜报与人机接力事件实时推送至企业微信群，支持色彩 Markdown 与模板卡片双样式、定向 @ 成员/手机号提醒、手动播报与受控 AI MCP 工具。",
+      "minPlatformVersion": "0.1.1",
+      "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-wecom",
+      "runtime": {
+        "type": "container",
+        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-wecom:1.0.0",
+        "port": 8080,
+        "healthPath": "/healthz",
+        "cpuLimit": "200m",
+        "memoryLimit": "128Mi"
+      },
+      "tags": [
+        "wecom",
+        "wechat-work",
+        "notification",
+        "alert",
+        "mcp"
+      ],
+      "manifestUrl": "plugins/wecom-notification/manifest.json",
+      "readmeUrl": "plugins/wecom-notification/README.md"
     }
   ],
   "bundles": [

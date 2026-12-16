@@ -1,0 +1,175 @@
+{
+  "key": "wecom_notification",
+  "displayName": "企业微信群机器人通知",
+  "category": "notification",
+  "categoryLabel": "消息通知",
+  "description": "将待决策提醒、线上缺陷告警、发版上线喜报与人机接力事件实时推送至企业微信群，支持色彩 Markdown 与模板卡片双样式、定向 @ 成员/手机号提醒、手动播报与受控 AI MCP 工具。",
+  "author": "NexusWork Official",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-wecom",
+  "endpointUrl": "",
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-wecom:1.0.0",
+    "port": 8080,
+    "healthPath": "/healthz",
+    "cpuLimit": "200m",
+    "memoryLimit": "128Mi"
+  },
+  "tags": [
+    "企业微信",
+    "WeCom",
+    "群通知",
+    "告警",
+    "MCP"
+  ],
+  "readmeMarkdown": "## 企业微信群机器人通知插件\n\n将 NexusWork 的待决策提醒、决策超时告警、缺陷上报与上线喜报等关键事件实时推送到企业微信群聊，并支持在事项详情一键手动播报或按实例授权 AI 智能体发送阶段进展。\n\n### 快速接入步骤\n1. **添加企业微信群机器人**：在目标企业微信群右上角点击 **群设置 → 群机器人 → 添加机器人**，复制生成的 Webhook 地址（形如 `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...`）。\n2. **添加连接并测试**：在本插件管理页新增连接实例，填入 Webhook 地址与关注事件，点击 **「测试」** 确认群内收到测试消息即可生效。\n3. **支持多群分流**：同一工作空间可添加多个企业微信机器人实例（如「开发告警群」「发版播报群」），分别按订阅事件与实体类型过滤推送。\n\n### 高级能力与安全边界\n- **双样式卡片**：默认使用带色彩高亮的 **Markdown**，也可在高级配置中切换为 **文本通知模板卡片（template_card）**。\n- **定向 @ 强提醒**：配置 `mentionedMobileList` / `mentionedList` 或高优事件 `@all` 时，将在卡片送达后自动发送一条轻量提醒文本，确保企微客户端触发真实强提醒。\n- **AI 受控播报**：`send_group_notice` MCP 工具默认关闭，须管理员手动开启「允许智能体通过 MCP 向企微群发送播报」，且仅在实体处于 Agent 节点时放行。",
+  "traits": [
+    "notification",
+    "action",
+    "mcp_tool"
+  ],
+  "supportsMultiInstance": true,
+  "configSchema": [
+    {
+      "key": "webhookUrl",
+      "label": "企业微信群机器人 Webhook 地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxxxxxx",
+      "helpText": "在企业微信群设置 → 群机器人中获取（日志中自动脱敏 key 参数）"
+    },
+    {
+      "key": "subscribedEvents",
+      "label": "订阅通知事件（逗号分隔，* 表示全量）",
+      "type": "text",
+      "defaultValue": "decision.raised,decision.overdue,bug.reported,entity.released",
+      "placeholder": "decision.raised,decision.overdue,bug.reported,entity.released",
+      "helpText": "仅向当前企业微信群推送命中列表的业务事件"
+    },
+    {
+      "key": "notifyAgentReportedBugs",
+      "label": "推送智能体测试/执行中上报的缺陷",
+      "type": "boolean",
+      "defaultValue": "false",
+      "helpText": "默认关闭：仅推送人工或外部通道上报的缺陷，避免 AI 测试提报缺陷刷屏"
+    },
+    {
+      "key": "messageStyle",
+      "label": "消息卡片样式",
+      "type": "select",
+      "advanced": true,
+      "defaultValue": "markdown",
+      "helpText": "Markdown 适合展示长文本摘要与色彩徽章；模板卡片适合紧凑的结构化通知（需消息带跳转链接）",
+      "options": [
+        {
+          "value": "markdown",
+          "label": "色彩 Markdown（推荐）"
+        },
+        {
+          "value": "template_card",
+          "label": "文本通知模板卡片（Template Card）"
+        }
+      ]
+    },
+    {
+      "key": "entityTypeFilters",
+      "label": "限定实体类型（可选，逗号分隔，留空不限）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "release,bug,requirement",
+      "helpText": "例如填 release 表示仅播报发布类事项的通知"
+    },
+    {
+      "key": "mentionedMobileList",
+      "label": "默认 @ 提醒手机号（可选，逗号分隔）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "13800138000,13900139000",
+      "helpText": "推送消息后自动触发企微定向提醒（填企业微信成员绑定手机号）"
+    },
+    {
+      "key": "mentionedList",
+      "label": "默认 @ 提醒成员 UserID（可选，逗号分隔）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "zhangsan,lisi",
+      "helpText": "企业微信通讯录成员账号（支持填 @all）"
+    },
+    {
+      "key": "atAllEvents",
+      "label": "触发 @所有人 的事件列表（可选，逗号分隔）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "decision.overdue,entity.released",
+      "helpText": "仅命中列表内的关键事件时触发 @all，留空则从不 @所有人"
+    },
+    {
+      "key": "allowAgentNotify",
+      "label": "允许智能体通过 MCP 向企微群发送播报",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭；开启后智能体可在 Agent 处理节点调用 send_group_notice 发送阶段性进展"
+    },
+    {
+      "key": "signingSecret",
+      "label": "插件通信签名密钥（可选）",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "与插件服务环境变量 SIGNING_SECRET 保持一致以启用 NexusWork 宿主双向 HMAC-SHA256 验签"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "push_entity_update",
+      "displayName": "推送当前进展到企微群",
+      "description": "将当前事项编号、标题、所处阶段与可选附言即时播报到绑定的企业微信群",
+      "params": [
+        {
+          "key": "remark",
+          "label": "播报附言（可选）",
+          "type": "text",
+          "placeholder": "例如：已完成预发验收，准备进入生产发布"
+        },
+        {
+          "key": "atAll",
+          "label": "是否 @所有人",
+          "type": "boolean",
+          "defaultValue": "false"
+        }
+      ]
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "send_group_notice",
+      "description": "向当前工作空间关联的企业微信群发送结构化进展播报（自动标注 AI 协同播报来源与事项编号）",
+      "inputSchema": {
+        "properties": {
+          "content": {
+            "description": "Markdown 格式播报正文",
+            "type": "string"
+          },
+          "mentioned_mobiles": {
+            "description": "可选，需 @ 提醒的手机号列表（逗号分隔）",
+            "type": "string"
+          },
+          "title": {
+            "description": "播报标题（建议简明扼要，不超过 36 字）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "content"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentNotify"
+    }
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "key": "nacos_config",
+  "displayName": "Nacos 配置中心协同",
+  "category": "registry",
+  "categoryLabel": "制品与配置中心",
+  "description": "在发布工作流与独立大盘中安全查看脱敏 Nacos 配置、DEV/PROD 键级 Diff、变更历史与 MD5 核验，并提供只读/受控写 MCP 工具、流转门禁与定时漂移巡检。",
+  "author": "NexusWork Official",
+  "version": "1.1.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-nacos",
+  "endpointUrl": "",
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-nacos:1.1.0",
+    "port": 8080,
+    "healthPath": "/healthz",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "tags": [
+    "Nacos",
+    "MSE",
+    "配置中心",
+    "发布门禁",
+    "MCP"
+  ],
+  "readmeMarkdown": "## Nacos 配置中心协同插件\n\n兼容 **开源 Nacos 1.x / 2.x** 与 **阿里云 MSE Nacos**，支持无鉴权、用户名密码、Bearer Token 与阿里云 MSE AK/SK 四种通用鉴权模式。\n\n### 核心能力\n1. **发布单内直接看配置**：在项目或发布单「外部联动」绑定涉及的 Nacos Data ID（项目级绑定自动向下继承至发布单），卡片内支持多配置切换、敏感字段自动脱敏、MD5 校验、DEV/PROD 键级 Diff 与最近 10 次变更历史。\n2. **工作空间独立配置大盘**：在左侧「扩展视图 → Nacos 配置」浏览命名空间全部配置，并汇总与基准环境的漂移总表。\n3. **AI 智能体专属 MCP 工具**：默认开放 4 个只读工具（list / get / diff / history）；可选按实例授权 `publish_config`，内置 YAML/JSON 语法校验、**先增后删**存量键防误删检查与发布后自动读回核验 MD5。\n4. **工作流门禁与一键回滚**：支持在发布单流转边挂载配置存在性与语法校验门禁；生产异常时支持在卡片内由人工二次确认一键回滚历史版本。\n\n### 快速接入\n1. 填写 **Nacos 服务地址**（如 `http://mse-xxx.mse.aliyuncs.com:8848/nacos`）与 **命名空间 ID**（留空即 `public`）；\n2. 若内网 Nacos 未开启鉴权，保持鉴权模式为默认的「无鉴权」即可点击「测试」；\n3. 如需在发布单直接对比 DEV 与 PROD 差异，展开「高级配置」填写对比基准环境的 Nacos 地址与命名空间 ID。",
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "workspace_page",
+    "scheduled_job"
+  ],
+  "supportsMultiInstance": true,
+  "configSchema": [
+    {
+      "key": "serverAddr",
+      "label": "Nacos 服务地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "http://mse-xxx-nacos-ans.mse.aliyuncs.com:8848/nacos",
+      "helpText": "支持开源 Nacos 1.x/2.x 与阿里云 MSE Nacos 地址（可省略末尾 /nacos）"
+    },
+    {
+      "key": "namespaceId",
+      "label": "命名空间 ID（Tenant）",
+      "type": "text",
+      "placeholder": "留空默认为 public 命名空间",
+      "helpText": "如 a477ddb6-8c95-4f87-8542-b5421e5a48d3"
+    },
+    {
+      "key": "defaultGroup",
+      "label": "默认分组（Group）",
+      "type": "text",
+      "defaultValue": "DEFAULT_GROUP",
+      "placeholder": "DEFAULT_GROUP 或 v1.0.0"
+    },
+    {
+      "key": "authMode",
+      "label": "鉴权模式",
+      "type": "select",
+      "advanced": true,
+      "defaultValue": "none",
+      "helpText": "默认无鉴权；按实际部署开启用户名密码、Bearer Token 或阿里云 MSE AK/SK",
+      "options": [
+        {
+          "value": "none",
+          "label": "无鉴权（内网直连）"
+        },
+        {
+          "value": "username_password",
+          "label": "用户名密码（Nacos Auth）"
+        },
+        {
+          "value": "bearer_token",
+          "label": "Bearer Token（代理网关）"
+        },
+        {
+          "value": "aliyun_mse_aksk",
+          "label": "阿里云 MSE AK/SK（Spas 签名）"
+        }
+      ]
+    },
+    {
+      "key": "username",
+      "label": "Nacos 用户名",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "authMode=username_password 时填写"
+    },
+    {
+      "key": "password",
+      "label": "Nacos 密码",
+      "type": "password",
+      "secret": true,
+      "advanced": true
+    },
+    {
+      "key": "bearerToken",
+      "label": "代理 Bearer Token",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "authMode=bearer_token 时填写"
+    },
+    {
+      "key": "accessKey",
+      "label": "阿里云 MSE AccessKey",
+      "type": "text",
+      "advanced": true,
+      "helpText": "authMode=aliyun_mse_aksk 时填写"
+    },
+    {
+      "key": "secretKey",
+      "label": "阿里云 MSE SecretKey",
+      "type": "password",
+      "secret": true,
+      "advanced": true
+    },
+    {
+      "key": "compareServerAddr",
+      "label": "对比基准 Nacos 地址（可选）",
+      "type": "url",
+      "advanced": true,
+      "placeholder": "留空则复用当前 Nacos 地址做跨命名空间对比",
+      "helpText": "配合「对比基准命名空间 ID」开启发布单内 DEV vs PROD 键级 Diff"
+    },
+    {
+      "key": "compareNamespaceId",
+      "label": "对比基准命名空间 ID（可选）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "例如 DEV 命名空间 ID",
+      "helpText": "填写后，卡片与独立大盘自动计算基准环境与当前环境的键级差异"
+    },
+    {
+      "key": "compareLabel",
+      "label": "对比基准环境名称",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "基准环境(DEV)"
+    },
+    {
+      "key": "allowAgentPublishConfig",
+      "label": "允许智能体通过 MCP 发布 Nacos 配置",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭。开启后，智能体仅在实体处于 Agent 节点时可通过 publish_config 发布配置（强制语法校验 + 先增后删 + 读回核对 MD5）"
+    },
+    {
+      "key": "allowKeyDeletion",
+      "label": "允许智能体发布时删除存量配置键",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭（严格遵守「先增后删」原则，阻断任何删除已有键的发布写入）"
+    },
+    {
+      "key": "signingSecret",
+      "label": "插件通信签名密钥（可选）",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "与插件服务环境变量 SIGNING_SECRET 保持一致以启用双向 HMAC-SHA256 验签"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "nacos.configs_exist",
+      "displayName": "关联 Nacos 配置均已发布存在",
+      "description": "校验发布单（含继承自项目）绑定的全部 Nacos Data ID 在当前目标命名空间中均已存在且非空"
+    },
+    {
+      "capabilityKey": "nacos.syntax_valid",
+      "displayName": "关联 Nacos 配置语法校验通过",
+      "description": "校验关联的 YAML/JSON 配置正文无语法错误"
+    },
+    {
+      "capabilityKey": "nacos.no_key_deletion_vs_base",
+      "displayName": "相对基准环境无存量键缺失",
+      "description": "当配置了对比基准环境时，校验目标命名空间不存在相对基准环境缺失的配置键"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "refresh_configs",
+      "displayName": "刷新并核验 MD5",
+      "description": "实时读取全部绑定 Nacos 配置正文并核验语法与 MD5"
+    },
+    {
+      "actionKey": "rollback_config",
+      "displayName": "回滚至指定历史版本",
+      "description": "按历史版本 ID（nid）恢复线上配置并自动读回校验 MD5（硬红线，仅允许人工在 Web 端确认）",
+      "danger": true,
+      "params": [
+        {
+          "key": "dataId",
+          "label": "目标 Data ID",
+          "type": "text",
+          "required": true,
+          "placeholder": "nexuswork.yml"
+        },
+        {
+          "key": "group",
+          "label": "所属 Group",
+          "type": "text",
+          "required": true,
+          "placeholder": "v1.0.0"
+        },
+        {
+          "key": "nid",
+          "label": "历史版本 ID（nid）",
+          "type": "text",
+          "required": true,
+          "placeholder": "从「变更历史」Tab 复制版本号"
+        }
+      ]
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "list_configs",
+      "description": "列出或按关键词模糊检索目标 Nacos 命名空间中的 Data ID、Group 与实时 MD5",
+      "inputSchema": {
+        "properties": {
+          "data_id": {
+            "description": "Data ID 模糊关键词（可选）",
+            "type": "string"
+          },
+          "group": {
+            "description": "分组名称模糊关键词（可选）",
+            "type": "string"
+          },
+          "page_no": {
+            "description": "页码，默认 1",
+            "type": "integer"
+          },
+          "page_size": {
+            "description": "每页数量，默认 30，最大 100",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_config",
+      "description": "读取指定 Nacos 配置的脱敏正文、格式类型、展平键数与实时 MD5",
+      "inputSchema": {
+        "properties": {
+          "data_id": {
+            "description": "目标 Data ID，如 nexuswork.yml",
+            "type": "string"
+          },
+          "group": {
+            "description": "所属 Group，缺省使用连接默认分组",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_id"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "diff_env",
+      "description": "将当前命名空间配置与基准环境（如 DEV）进行结构化键级 Diff，精准标出新增、修改与缺失键",
+      "inputSchema": {
+        "properties": {
+          "data_id": {
+            "description": "目标 Data ID",
+            "type": "string"
+          },
+          "group": {
+            "description": "所属 Group，缺省使用默认分组",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_id"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_history",
+      "description": "查询指定 Nacos 配置的最近历史变更记录（版本 ID、时间、操作类型、操作人与 MD5）",
+      "inputSchema": {
+        "properties": {
+          "data_id": {
+            "description": "目标 Data ID",
+            "type": "string"
+          },
+          "group": {
+            "description": "所属 Group，缺省使用默认分组",
+            "type": "string"
+          },
+          "limit": {
+            "description": "返回条数，默认 10",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "data_id"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "publish_config",
+      "description": "向目标 Nacos 命名空间发布配置（强制校验 YAML/JSON 语法、默认阻断删除存量键，发布后自动读回核验 MD5 一致）",
+      "inputSchema": {
+        "properties": {
+          "content": {
+            "description": "完整配置正文",
+            "type": "string"
+          },
+          "data_id": {
+            "description": "目标 Data ID",
+            "type": "string"
+          },
+          "group": {
+            "description": "所属 Group，缺省使用默认分组",
+            "type": "string"
+          },
+          "type": {
+            "description": "配置格式 yaml / json / properties / text（可选，自动识别）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_id",
+          "content"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentPublishConfig"
+    }
+  ],
+  "pages": [
+    {
+      "pageKey": "overview",
+      "label": "Nacos 配置",
+      "description": "浏览当前工作空间 Nacos 命名空间配置清单与基准环境键级漂移总览",
+      "icon": "database",
+      "order": 25
+    }
+  ],
+  "scheduledJobs": [
+    {
+      "jobKey": "config_drift_scan",
+      "displayName": "配置语法与漂移巡检",
+      "description": "定时扫描命名空间内配置语法健康度及相对基准环境的差异数量",
+      "intervalSeconds": 600
+    }
+  ]
+}
