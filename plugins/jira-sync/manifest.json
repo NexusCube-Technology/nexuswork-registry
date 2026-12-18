@@ -5,7 +5,7 @@
   "categoryLabel": "项目管理与协同",
   "description": "同时兼容 Jira Cloud (REST v3 + ADF) 与 Jira Server/Data Center (REST v2 + PAT)，支持双边全动态实体类型映射（含 Project / Sprint 迭代 / Fix Version / 工单）、多上级自动挂载、不死锁上线门禁、AI 上下文注入与分权 MCP 工具。",
   "author": "NexusWork Official",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-jira",
   "tags": [
     "jira",
@@ -18,7 +18,7 @@
   ],
   "runtime": {
     "type": "container",
-    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jira:1.0.0",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jira:1.0.1",
     "port": 8080,
     "healthPath": "/health",
     "cpuLimit": "200m",
@@ -228,6 +228,11 @@
       "actionKey": "refresh_sync",
       "displayName": "刷新 Jira 状态",
       "description": "立即拉取最新 Jira 工单状态、迭代与自定义字段并同步回当前实体。"
+    },
+    {
+      "actionKey": "trigger_sync_now",
+      "displayName": "立即同步 Jira 事项",
+      "description": "无需等待定时巡检周期，立即按当前同步范围与动态映射规则拉取 Jira 实体并写入工作空间看板。"
     },
     {
       "actionKey": "add_comment",

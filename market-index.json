@@ -4,7 +4,7 @@
   "description": "NexusWork 官方开源社区插件与工作空间套装索引源，通过 GitHub PR 审核上架。",
   "maintainer": "NexusWork Community",
   "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry",
-  "updatedAt": "2026-12-18T07:31:24.417Z",
+  "updatedAt": "2026-12-18T09:19:09.562Z",
   "plugins": [
     {
       "key": "dingtalk_notification",
@@ -37,7 +37,7 @@
       "key": "jira_sync",
       "displayName": "Jira 协同与无感同步",
       "subtitle": "Cloud v3 + Server/DC v2 双兼容、双边动态实体与迭代映射、不死锁门禁与分权 MCP",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "NexusWork Official",
       "category": "registry",
       "description": "同时兼容 Jira Cloud (REST v3 + ADF) 与 Jira Server/Data Center (REST v2 + PAT)。支持双边 100% 动态发现与统一实体类型映射（含 Project / Sprint 迭代 / Fix Version / 工单）、多上级自动挂载、不死锁上线门禁、5 层 Prompt 业务上下文注入与带终态硬红线的分权 MCP 工具。",
@@ -45,7 +45,7 @@
       "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-jira",
       "runtime": {
         "type": "container",
-        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jira:1.0.0",
+        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jira:1.0.1",
         "port": 8080,
         "healthPath": "/health",
         "cpuLimit": "200m",
