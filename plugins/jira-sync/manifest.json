@@ -1,0 +1,431 @@
+{
+  "key": "jira_sync",
+  "displayName": "Jira 协同与无感同步",
+  "category": "registry",
+  "categoryLabel": "项目管理与协同",
+  "description": "同时兼容 Jira Cloud (REST v3 + ADF) 与 Jira Server/Data Center (REST v2 + PAT)，支持双边全动态实体类型映射（含 Project / Sprint 迭代 / Fix Version / 工单）、多上级自动挂载、不死锁上线门禁、AI 上下文注入与分权 MCP 工具。",
+  "author": "NexusWork Official",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-jira",
+  "tags": [
+    "jira",
+    "agile",
+    "sprint",
+    "sync",
+    "guard",
+    "mcp",
+    "official"
+  ],
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jira:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "webhook",
+    "entity_hook",
+    "scheduled_job"
+  ],
+  "configSchema": [
+    {
+      "key": "jiraBaseUrl",
+      "label": "Jira 站点地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://your-org.atlassian.net 或 https://jira.internal.company.com",
+      "helpText": "Jira Cloud 或自建 Server / Data Center 根地址（末尾无需斜杠）"
+    },
+    {
+      "key": "authMode",
+      "label": "部署形态与鉴权模式",
+      "type": "select",
+      "required": true,
+      "defaultValue": "cloud_basic",
+      "helpText": "自动匹配对应 REST API 版本、ADF/Markdown 转换器与鉴权头格式",
+      "options": [
+        {
+          "value": "cloud_basic",
+          "label": "Jira Cloud (REST v3 + 邮箱/API Token)"
+        },
+        {
+          "value": "pat_bearer",
+          "label": "Jira Server / Data Center (REST v2 + PAT Bearer)"
+        },
+        {
+          "value": "server_basic",
+          "label": "Jira Server / Data Center (REST v2 + 用户名/密码)"
+        }
+      ]
+    },
+    {
+      "key": "apiToken",
+      "label": "API Token / PAT / 密码",
+      "type": "password",
+      "required": true,
+      "secret": true,
+      "placeholder": "输入 Jira API Token 或 Personal Access Token",
+      "helpText": "AES-256-GCM 加密存储，绝不明文回显"
+    },
+    {
+      "key": "username",
+      "label": "账号邮箱 / 用户名",
+      "type": "text",
+      "placeholder": "you@company.com（PAT 模式可留空）",
+      "helpText": "Jira Cloud 填 Atlassian 账号邮箱，Server Basic 填登录用户名，PAT Bearer 模式可留空"
+    },
+    {
+      "key": "autoSyncEnabled",
+      "label": "开启自动同步到当前空间",
+      "type": "boolean",
+      "defaultValue": "false",
+      "helpText": "默认关闭（仅在事项抽屉按需搜索绑定）；开启后按下方范围与实体类型映射自动同步到原生看板"
+    },
+    {
+      "key": "projectKeys",
+      "label": "同步的 Jira 项目 Key",
+      "type": "text",
+      "placeholder": "ENG,PAY（多个用英文逗号分隔，留空则拉取首个可见项目）",
+      "helpText": "限定自动同步与元数据发现覆盖的 Jira 项目范围，避免拉入全公司无关项目"
+    },
+    {
+      "key": "syncScope",
+      "label": "自动同步范围过滤",
+      "type": "select",
+      "defaultValue": "active_and_future_sprints",
+      "options": [
+        {
+          "value": "active_and_future_sprints",
+          "label": "活跃与规划中迭代（Scrum 推荐）"
+        },
+        {
+          "value": "active_sprint",
+          "label": "仅当前活跃迭代"
+        },
+        {
+          "value": "label_opt_in",
+          "label": "仅带指定托管标签的工单"
+        },
+        {
+          "value": "all_open",
+          "label": "项目内全部未关闭工单（Kanban 推荐）"
+        },
+        {
+          "value": "custom_jql",
+          "label": "自定义 JQL 过滤（高级）"
+        }
+      ]
+    },
+    {
+      "key": "entityMapping",
+      "label": "实体类型与字段映射",
+      "type": "entity_mapping",
+      "helpText": "双边 100% 动态发现：先保存并点「测试」拉取 Jira 项目/迭代/工单类型与自定义字段，再按需下拉映射到当前空间实体"
+    },
+    {
+      "key": "syncLabel",
+      "label": "托管标签名（按标签同步时生效）",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "nexuswork",
+      "placeholder": "nexuswork"
+    },
+    {
+      "key": "customJql",
+      "label": "自定义同步 JQL（custom_jql 模式生效）",
+      "type": "textarea",
+      "advanced": true,
+      "placeholder": "project in (ENG) AND statusCategory != Done ORDER BY updated DESC"
+    },
+    {
+      "key": "readyStatusNames",
+      "label": "上线前就绪状态名（用于 linked_issues_ready 门禁）",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "QA Passed,Ready for Release,Approved,已验收,待发布,Done",
+      "helpText": "逗号分隔；当关联单进入上述任一状态或 Jira done 分类时，上线前就绪门禁放行（避免与上线后关 Done 形成死锁）"
+    },
+    {
+      "key": "doneStatusNames",
+      "label": "额外视为已关闭的状态名",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "Resolved,Closed,已关闭,已完成",
+      "helpText": "除 Jira 原生 statusCategory=done 外，额外判定为已完结的状态名"
+    },
+    {
+      "key": "nodeTransitionMapping",
+      "label": "流转节点回写 Jira 状态映射（每行 nodeId=Jira状态）",
+      "type": "textarea",
+      "advanced": true,
+      "placeholder": "developing=In Progress\nverifying=In Review",
+      "helpText": "NexusWork 事项流转至对应节点后，自动向关联 Jira 工单追加交付摘要评论并推进至指定非终态（绝不自动关闭至 Done）"
+    },
+    {
+      "key": "allowAgentComment",
+      "label": "允许 AI 智能体通过 MCP 向 Jira 写评论",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "开启后智能体可追加带 [NexusWork AI] 署名与防回环标记的进展评论"
+    },
+    {
+      "key": "allowAgentTransition",
+      "label": "允许 AI 智能体通过 MCP 推进 Jira 非终态",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "开启后智能体可推进至进行中/评审中等非终态；终态 Done 永久硬红线禁止 AI 关闭"
+    },
+    {
+      "key": "webhookSecret",
+      "label": "Jira 入站 Webhook 校验密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "可选：校验 Jira Webhook 请求头 X-Webhook-Secret 或 X-Hub-Signature-256"
+    },
+    {
+      "key": "signingSecret",
+      "label": "NexusWork 宿主双向 HMAC 签名密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "建议生产环境配置，与 NexusWork 宿主通信启用防重放签名校验"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "jira.no_unresolved_blockers",
+      "displayName": "Jira 无未关闭阻塞单",
+      "description": "实时检查关联 Jira 工单是否存在未关闭的 is blocked by 阻塞依赖，适合挂载在提测或上线前流转边。"
+    },
+    {
+      "capabilityKey": "jira.subtasks_completed",
+      "displayName": "Jira 子任务全部完结",
+      "description": "实时校验关联 Jira 工单下所有 Sub-task 均已处于完结状态，避免漏测或漏项上线。"
+    },
+    {
+      "capabilityKey": "jira.linked_issues_ready",
+      "displayName": "Jira 关联工单已达可上线就绪态",
+      "description": "校验关联 Jira 工单已进入配置的就绪态（如 QA Passed / Approved / Done），避免上线前强卡 Done 造成死锁。"
+    },
+    {
+      "capabilityKey": "jira.all_linked_issues_done",
+      "displayName": "Jira 关联工单全部已关闭",
+      "description": "校验所有关联 Jira 工单均已到达终态（Done），适合挂载在上线完成后的归档收口流转边。"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "refresh_sync",
+      "displayName": "刷新 Jira 状态",
+      "description": "立即拉取最新 Jira 工单状态、迭代与自定义字段并同步回当前实体。"
+    },
+    {
+      "actionKey": "add_comment",
+      "displayName": "写入 Jira 评论",
+      "description": "向当前绑定的 Jira 工单追加结构化进展评论（自动附防回环标记）。",
+      "params": [
+        {
+          "key": "issueKey",
+          "label": "目标工单 Key（留空取首个关联单）",
+          "type": "text",
+          "placeholder": "ENG-398"
+        },
+        {
+          "key": "comment",
+          "label": "评论内容",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "输入要同步到 Jira 的进展说明"
+        }
+      ]
+    },
+    {
+      "actionKey": "create_issue",
+      "displayName": "同步创建到 Jira",
+      "description": "将当前 NexusWork 实体反向创建为 Jira 工单并自动建立外部关联。",
+      "params": [
+        {
+          "key": "projectKey",
+          "label": "目标 Jira 项目 Key",
+          "type": "text",
+          "required": true,
+          "placeholder": "ENG"
+        },
+        {
+          "key": "issueType",
+          "label": "Jira 工单类型",
+          "type": "text",
+          "required": true,
+          "defaultValue": "Story",
+          "placeholder": "Story / Task / Bug"
+        }
+      ]
+    },
+    {
+      "actionKey": "transition_issue",
+      "displayName": "流转 / 关单 Jira 工单",
+      "description": "人工确认后推进或关闭目标 Jira 工单状态（高危操作，禁止 AI 越权调用）。",
+      "danger": true,
+      "params": [
+        {
+          "key": "issueKey",
+          "label": "目标工单 Key（留空取首个关联单）",
+          "type": "text",
+          "placeholder": "ENG-398"
+        },
+        {
+          "key": "targetStatus",
+          "label": "目标 Jira 状态名",
+          "type": "text",
+          "required": true,
+          "placeholder": "In Review / Done"
+        },
+        {
+          "key": "comment",
+          "label": "附带说明（可选）",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "actionKey": "dry_run_sync",
+      "displayName": "试跑同步检测",
+      "description": "按当前同步范围与动态映射规则执行只读预演，汇报预计同步的容器、工单数量与被忽略项（不写入数据）。"
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "search_issues",
+      "description": "按 JQL 或关键词搜索 Jira 工单（只读），返回工单 Key、标题、状态、优先级、迭代与链接。",
+      "inputSchema": {
+        "properties": {
+          "jql": {
+            "description": "Jira JQL 查询语句",
+            "type": "string"
+          },
+          "maxResults": {
+            "description": "返回条数上限（默认 15，最大 30）",
+            "type": "integer"
+          },
+          "query": {
+            "description": "自然语言关键词（与 jql 二选一）",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_issue",
+      "description": "读取单条 Jira 工单详情（只读），包含经脱敏与 ADF→Markdown 转换的验收标准、阻塞链、子任务与最新评论。",
+      "inputSchema": {
+        "properties": {
+          "issueKey": {
+            "description": "Jira 工单 Key，如 ENG-398",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueKey"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "list_transitions",
+      "description": "查询目标 Jira 工单当前可流转的下一步状态列表（只读），明确标注哪些是终态。",
+      "inputSchema": {
+        "properties": {
+          "issueKey": {
+            "description": "Jira 工单 Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueKey"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "add_comment",
+      "description": "向 Jira 工单追加进展评论（需管理员在插件实例中开启 allowAgentComment），自动带 [NexusWork AI] 署名与防回环标记。",
+      "inputSchema": {
+        "properties": {
+          "comment": {
+            "description": "评论正文（Markdown/纯文本）",
+            "type": "string"
+          },
+          "issueKey": {
+            "description": "Jira 工单 Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueKey",
+          "comment"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentComment"
+    },
+    {
+      "name": "transition_issue",
+      "description": "推进 Jira 工单至非终态状态（需开启 allowAgentTransition）；硬编码永久禁止 AI 直接流转至 Done 终态。",
+      "inputSchema": {
+        "properties": {
+          "comment": {
+            "description": "附带进展评论（可选）",
+            "type": "string"
+          },
+          "issueKey": {
+            "description": "Jira 工单 Key",
+            "type": "string"
+          },
+          "targetStatus": {
+            "description": "目标非终态状态名（如 In Progress / In Review）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueKey",
+          "targetStatus"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentTransition"
+    }
+  ],
+  "entityHooks": [
+    "after_transition"
+  ],
+  "scheduledJobs": [
+    {
+      "jobKey": "jira_incremental_sync",
+      "displayName": "Jira 增量镜像兜底同步",
+      "description": "定时增量同步符合范围与映射规则的 Jira 项目、迭代、版本与工单至 NexusWork 原生实体。",
+      "intervalSeconds": 900
+    }
+  ],
+  "supportsWebhook": true,
+  "supportsMultiInstance": true,
+  "readmeMarkdown": "## Jira 协同与无感同步插件（官方正式版）\n\n同时原生兼容 **Jira Cloud（REST v3 + ADF ↔ Markdown 双向转换）** 与 **Jira Server / Data Center（REST v2 + PAT Bearer / Basic Auth）**。\n\n### 核心能力\n\n1. **零侧边栏噪音的两档接入**：\n   - 默认关闭自动同步，可在任意实体详情抽屉「外部联动」按需搜索绑定 Jira 工单或反向创建工单；\n   - 开启自动同步后，按选定的 Jira 项目与范围过滤（活跃与规划中迭代 / 当前活跃迭代 / 托管标签 / 全部未关闭 / 自定义 JQL），后台增量镜像到原生看板。\n2. **双边 100% 动态实体类型映射**：\n   - 点击「测试 / 刷新元数据」自动拉取 Jira 的 `Project`、`Sprint`（Scrum 自动发现，Kanban 自动隐藏）、`Fix Version`、全部 `Issue Types`、`Priorities` 与自定义字段（自动翻译 `customfield_xxxxx`）；\n   - 右侧动态读取当前 NexusWork 工作空间实体定义，融合为唯一一张「Jira 实体类型 → 当前空间实体类型」映射表；已在抽屉绑定的实体实例自动幂等复用，不重复创建。\n3. **多上级自动挂载与迭代改排切边**：\n   - 支持同时挂载上级 `Project / Epic` 与所属 `Sprint` 迭代容器（多父级 `CONTAINS`）以及关联发布单（`RELATES_TO`）；Jira 改排 Sprint 时自动切换迭代边，不破坏 AI 租约与已有交付物。\n4. **4 条不死锁工作流门禁**：\n   - 上线前推荐：`jira.no_unresolved_blockers`（无未关闭阻塞单）、`jira.subtasks_completed`（子任务全部完结）、`jira.linked_issues_ready`（关联单已达可上线就绪态，如 `QA Passed` / `Approved`）；\n   - 上线后归档收口推荐：`jira.all_linked_issues_done`（关联单全部关闭）。\n5. **AI 业务上下文自动注入与终态硬红线**：\n   - 认领事项自动注入脱敏后的 Jira 验收标准、阻塞链、子任务进度与最新讨论；\n   - 开放 3 个只读 MCP 工具（`search_issues`、`get_issue`、`list_transitions`）与 2 个受控写工具（`add_comment`、`transition_issue`），且**硬编码永久禁止 AI 直接关闭至 `Done` 终态**。\n",
+  "endpointUrl": ""
+}
