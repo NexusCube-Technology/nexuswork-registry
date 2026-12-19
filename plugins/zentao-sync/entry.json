@@ -1,11 +1,11 @@
 {
   "key": "zentao_sync",
-  "displayName": "禅道协同与无感同步",
-  "subtitle": "直连 REST API v1 免装禅道插件、双边动态实体与执行映射、不死锁门禁与分权 MCP",
+  "displayName": "禅道",
+  "subtitle": "直连 REST API v1，支持产品/项目/执行/需求/任务/缺陷同步与门禁",
   "version": "1.0.0",
   "author": "NexusWork Official",
   "category": "registry",
-  "description": "直连禅道 REST API v1（兼容 15.x~23.x 开源/企业/旗舰版，免装禅道端插件），与 Jira 插件同构交互：支持双边 100% 动态发现与统一实体类型映射（Product / Project / Execution / Story / Task / Bug）、多上级自动挂载与执行改排切边、HTML 富文本清洗、不死锁上线门禁、5 层 Prompt 自动注入与带终态硬红线的分权 MCP 工具。",
+  "description": "直连禅道 REST API v1（兼容 15.x–23.x 开源/企业/旗舰版，免装禅道端插件）。支持产品、项目、执行、需求、任务和缺陷的动态映射同步、HTML 清洗、上线门禁与分权 MCP 工具。",
   "minPlatformVersion": "0.1.1",
   "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-zentao",
   "runtime": {

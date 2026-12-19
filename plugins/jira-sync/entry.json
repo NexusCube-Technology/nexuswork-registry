@@ -1,11 +1,11 @@
 {
   "key": "jira_sync",
-  "displayName": "Jira 协同与无感同步",
-  "subtitle": "Cloud v3 + Server/DC v2 双兼容、双边动态实体与迭代映射、不死锁门禁与分权 MCP",
+  "displayName": "Jira",
+  "subtitle": "项目/迭代/工单双向动态同步、上线门禁、上下文注入与 MCP 工具",
   "version": "1.0.1",
   "author": "NexusWork Official",
   "category": "registry",
-  "description": "同时兼容 Jira Cloud (REST v3 + ADF) 与 Jira Server/Data Center (REST v2 + PAT)。支持双边 100% 动态发现与统一实体类型映射（含 Project / Sprint 迭代 / Fix Version / 工单）、多上级自动挂载、不死锁上线门禁、5 层 Prompt 业务上下文注入与带终态硬红线的分权 MCP 工具。",
+  "description": "兼容 Jira Cloud (REST v3) 与自建 Server/Data Center (REST v2)。支持项目、Sprint、版本和各类工单的动态映射同步，并在抽屉内查看详情、配置上线门禁及供 AI 读取上下文。",
   "minPlatformVersion": "0.1.1",
   "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-jira",
   "runtime": {

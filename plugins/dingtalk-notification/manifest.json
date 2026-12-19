@@ -1,9 +1,9 @@
 {
   "key": "dingtalk_notification",
-  "displayName": "钉钉群机器人通知",
+  "displayName": "钉钉",
   "category": "notification",
   "categoryLabel": "消息通知",
-  "description": "将待决策提醒、线上缺陷告警、发版上线喜报与人机接力事件实时推送至钉钉群，支持加签安全校验、交互卡片与 Markdown 排版、定向 @ 提醒、手动播报与受控 AI MCP 工具。",
+  "description": "将待决策提醒、缺陷告警、发版播报等事件实时推送到钉钉群，支持加签校验、交互卡片与 Markdown 排版、定向 @ 提醒和 MCP 工具调用。",
   "author": "NexusWork Official",
   "version": "1.0.0",
   "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-dingtalk",

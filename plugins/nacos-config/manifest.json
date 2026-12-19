@@ -1,9 +1,9 @@
 {
   "key": "nacos_config",
-  "displayName": "Nacos 配置中心协同",
+  "displayName": "Nacos",
   "category": "registry",
   "categoryLabel": "制品与配置中心",
-  "description": "在发布工作流与独立大盘中安全查看脱敏 Nacos 配置、DEV/PROD 键级 Diff、变更历史与 MD5 核验，并提供只读/受控写 MCP 工具、流转门禁与定时漂移巡检。",
+  "description": "兼容开源 Nacos 1.x/2.x 与阿里云 MSE Nacos。支持在发布流程中直接查看脱敏配置、对比跨环境 Diff、检查配置漂移，并提供受控 MCP 读写工具与发布门禁。",
   "author": "NexusWork Official",
   "version": "1.1.0",
   "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-nacos",

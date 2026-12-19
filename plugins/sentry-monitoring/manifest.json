@@ -1,9 +1,9 @@
 {
   "key": "sentry_monitoring",
-  "displayName": "Sentry 线上异常与告警协同",
+  "displayName": "Sentry",
   "category": "monitoring",
   "categoryLabel": "监控与告警",
-  "description": "同时兼容 Sentry Cloud (sentry.io) 与企业自建 Self-Hosted Sentry。提供降噪自动转单（1 Issue = 1 卡片，回归自动唤醒）、抽屉内脱敏堆栈与 Breadcrumbs 诊断、3 条不死锁放量门禁、AI 上下文自动堆栈注入与分权 MCP 工具。",
+  "description": "兼容 Sentry Cloud (sentry.io) 与自建 Sentry。支持按环境与级别降噪自动转单去重，在缺陷抽屉内直接查看脱敏堆栈与 Breadcrumbs，并提供发布放量门禁与 MCP 排查工具。",
   "author": "NexusWork Official",
   "version": "1.0.0",
   "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-sentry",
