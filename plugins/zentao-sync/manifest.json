@@ -1,0 +1,398 @@
+{
+  "key": "zentao_sync",
+  "displayName": "禅道协同与无感同步",
+  "category": "registry",
+  "categoryLabel": "项目管理与协同",
+  "description": "直连禅道 REST API v1（兼容 15.x~21.x 开源/企业/旗舰版，免装禅道端插件），与 Jira 插件同构交互：支持双边全动态实体类型映射（Product/Project/Execution/Story/Task/Bug）、多上级自动挂载与执行改排切边、HTML 富文本清洗、不死锁上线门禁、AI 上下文注入与分权 MCP 工具。",
+  "author": "NexusCube Technology",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-zentao",
+  "tags": [
+    "zentao",
+    "agile",
+    "scrum",
+    "sync",
+    "guard",
+    "mcp",
+    "official"
+  ],
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-zentao:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "webhook",
+    "entity_hook",
+    "scheduled_job"
+  ],
+  "configSchema": [
+    {
+      "key": "zentaoBaseUrl",
+      "label": "禅道服务地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://zentao.company.com 或 http://zentao:80",
+      "helpText": "禅道站点根地址（自动兼容带或不带 /zentao 上下文路径，末尾无需斜杠）"
+    },
+    {
+      "key": "account",
+      "label": "禅道登录账号",
+      "type": "text",
+      "required": true,
+      "placeholder": "nexuswork-bot 或 admin",
+      "helpText": "建议使用专用协同账号，并授予目标产品、项目与执行的访问权限"
+    },
+    {
+      "key": "password",
+      "label": "禅道账号密码",
+      "type": "password",
+      "required": true,
+      "secret": true,
+      "placeholder": "输入禅道登录密码",
+      "helpText": "AES-256-GCM 加密存储，运行时自动通过 /api.php/v1/tokens 换取与续期 Token"
+    },
+    {
+      "key": "autoSyncEnabled",
+      "label": "开启自动同步到当前空间",
+      "type": "boolean",
+      "defaultValue": "false",
+      "helpText": "默认关闭（仅在事项抽屉按需搜索绑定）；开启后按下方范围与实体类型映射自动同步到原生看板"
+    },
+    {
+      "key": "projectIds",
+      "label": "同步的禅道项目 ID",
+      "type": "text",
+      "placeholder": "3,4（多个用英文逗号分隔，留空则拉取首个可见项目）",
+      "helpText": "限定自动同步与元数据发现覆盖的禅道项目与执行范围，避免拉入无关项目"
+    },
+    {
+      "key": "productIds",
+      "label": "同步的禅道产品 ID",
+      "type": "text",
+      "placeholder": "1（多个用英文逗号分隔，留空则自动拉取首个可见产品）",
+      "helpText": "限定拉取产品级需求与缺陷的范围，可在点「测试」后查看可用产品/项目列表"
+    },
+    {
+      "key": "syncScope",
+      "label": "自动同步范围过滤",
+      "type": "select",
+      "defaultValue": "active_and_wait_executions",
+      "options": [
+        {
+          "value": "active_and_wait_executions",
+          "label": "进行中与待开始执行（敏捷推荐）"
+        },
+        {
+          "value": "active_execution",
+          "label": "仅当前进行中执行"
+        },
+        {
+          "value": "all_active",
+          "label": "产品/项目内全部未关闭事项"
+        }
+      ]
+    },
+    {
+      "key": "entityMapping",
+      "label": "实体类型与字段映射",
+      "type": "entity_mapping",
+      "helpText": "双边 100% 动态发现：先保存并点「测试」拉取禅道产品/项目/执行/需求/任务/缺陷元数据，再按需下拉映射到当前空间实体"
+    },
+    {
+      "key": "allowAgentResolveBug",
+      "label": "允许 AI 智能体通过 MCP 标记禅道 Bug 为已解决",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "开启后智能体仅可将 Bug 标记为 resolved（固定解决方案 fixed，待 QA 验证）；永久禁止 AI 直接关闭（close）"
+    },
+    {
+      "key": "allowAgentFinishTask",
+      "label": "允许 AI 智能体通过 MCP 登记禅道任务完成与工时",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "开启后智能体可在交付完成后登记任务消耗工时并置为已完成（done），不直接关闭终态"
+    },
+    {
+      "key": "nodeCommentMapping",
+      "label": "流转节点回写禅道备注映射（每行 nodeId=备注前缀）",
+      "type": "textarea",
+      "advanced": true,
+      "placeholder": "developing=已进入研发处理\nverifying=已完成交付待验收",
+      "helpText": "NexusWork 事项流转至对应节点后，可记录流转回写日志（不自动关闭禅道终态）"
+    },
+    {
+      "key": "webhookSecret",
+      "label": "禅道入站 Webhook 校验密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "可选：校验禅道 Webhook 请求头 X-Webhook-Secret 或 X-Hub-Signature-256"
+    },
+    {
+      "key": "signingSecret",
+      "label": "NexusWork 宿主双向 HMAC 签名密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "建议生产环境配置，与 NexusWork 宿主通信启用防重放签名校验"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "zentao.story_reviewed",
+      "displayName": "禅道关联需求已评审且无待确认变更",
+      "description": "实时检查关联禅道 Story 均已通过评审（非 draft/changed 变更待确认态），避免研发与 AI 按过期规格开发。"
+    },
+    {
+      "capabilityKey": "zentao.no_active_p1_bugs",
+      "displayName": "禅道无未解决严重级缺陷 (S1/S2)",
+      "description": "实时校验关联禅道缺陷中不存在处于激活态（active）且严重程度为 1 级或 2 级的致命/严重 Bug。"
+    },
+    {
+      "capabilityKey": "zentao.linked_bugs_resolved",
+      "displayName": "禅道关联缺陷已解决或关闭（上线前防死锁）",
+      "description": "校验关联禅道 Bug 均已标记为 resolved（已解决待 QA 验证）或 closed，避免上线前强卡 closed 造成死锁。"
+    },
+    {
+      "capabilityKey": "zentao.all_linked_closed",
+      "displayName": "禅道关联需求/任务/缺陷全部已关闭",
+      "description": "校验所有关联禅道条目均已到达终态（closed），适合挂载在上线完成后的归档收口流转边。"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "refresh_sync",
+      "displayName": "刷新禅道状态",
+      "description": "立即拉取最新禅道需求/任务/缺陷状态、版本与字段并同步回当前实体。"
+    },
+    {
+      "actionKey": "trigger_sync_now",
+      "displayName": "立即同步禅道事项",
+      "description": "无需等待定时巡检周期，立即按当前同步范围与动态映射规则拉取禅道实体并写入工作空间看板。"
+    },
+    {
+      "actionKey": "resolve_bug",
+      "displayName": "标记禅道缺陷已解决",
+      "description": "将关联的禅道 Bug 标记为已解决（resolved，解决方案 fixed），交由 QA 验收关闭。",
+      "params": [
+        {
+          "key": "bugId",
+          "label": "禅道 Bug ID（留空取首个关联缺陷）",
+          "type": "text",
+          "placeholder": "508"
+        },
+        {
+          "key": "resolution",
+          "label": "解决方案",
+          "type": "text",
+          "defaultValue": "fixed",
+          "placeholder": "fixed / bydesign / duplicate"
+        },
+        {
+          "key": "resolvedBuild",
+          "label": "解决版本（可选）",
+          "type": "text",
+          "defaultValue": "trunk",
+          "placeholder": "trunk"
+        },
+        {
+          "key": "comment",
+          "label": "修复说明（可选）",
+          "type": "textarea",
+          "placeholder": "填写根因与修复要点"
+        }
+      ]
+    },
+    {
+      "actionKey": "finish_task",
+      "displayName": "登记禅道任务完成",
+      "description": "将关联的禅道 Task 登记工时并推进为已完成（done）。",
+      "params": [
+        {
+          "key": "taskId",
+          "label": "禅道 Task ID（留空取首个关联任务）",
+          "type": "text",
+          "placeholder": "301"
+        },
+        {
+          "key": "consumed",
+          "label": "本次消耗工时（小时）",
+          "type": "text",
+          "defaultValue": "1",
+          "placeholder": "2"
+        },
+        {
+          "key": "comment",
+          "label": "完成说明（可选）",
+          "type": "textarea",
+          "placeholder": "填写交付与自测结果"
+        }
+      ]
+    },
+    {
+      "actionKey": "create_item",
+      "displayName": "同步创建到禅道",
+      "description": "将当前 NexusWork 实体反向创建为禅道需求（story）、任务（task）或缺陷（bug）并自动建立关联。",
+      "params": [
+        {
+          "key": "itemKind",
+          "label": "禅道条目类型",
+          "type": "text",
+          "required": true,
+          "defaultValue": "story",
+          "placeholder": "story / task / bug"
+        },
+        {
+          "key": "targetId",
+          "label": "目标产品 ID（story/bug）或执行 ID（task）",
+          "type": "text",
+          "placeholder": "留空自动取首个配置产品或执行"
+        }
+      ]
+    },
+    {
+      "actionKey": "dry_run_sync",
+      "displayName": "试跑同步检测",
+      "description": "按当前同步范围与动态映射规则执行只读预演，汇报预计同步的容器、工作项数量与被忽略项（不写入数据）。"
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "list_products_and_executions",
+      "description": "列出当前禅道可见的产品、项目及执行（迭代）清单（只读），便于定位同步范围与目标 ID。",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "list_execution_items",
+      "description": "按执行 ID 或产品 ID 列出禅道的需求、任务与缺陷列表（只读）。",
+      "inputSchema": {
+        "properties": {
+          "executionId": {
+            "description": "禅道执行（迭代）ID",
+            "type": "integer"
+          },
+          "kind": {
+            "description": "过滤类型：all / story / task / bug（默认 all）",
+            "type": "string"
+          },
+          "productId": {
+            "description": "禅道产品 ID（当未指定 executionId 时生效）",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_story",
+      "description": "读取单条禅道研发需求详情（只读），包含经脱敏与 HTML→Markdown 清洗的需求描述、验收标准与变更版本。",
+      "inputSchema": {
+        "properties": {
+          "storyId": {
+            "description": "禅道需求 ID，如 1024",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "storyId"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_bug",
+      "description": "读取单条禅道缺陷详情（只读），包含经脱敏与 HTML→Markdown 清洗的复现步骤、严重程度与解决方案。",
+      "inputSchema": {
+        "properties": {
+          "bugId": {
+            "description": "禅道缺陷 ID，如 508",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bugId"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "resolve_bug",
+      "description": "标记禅道缺陷为已解决（resolved + fixed，待 QA 验收）。需在插件实例开启 allowAgentResolveBug；永久禁止 AI 直接关闭（close）。",
+      "inputSchema": {
+        "properties": {
+          "bugId": {
+            "description": "禅道缺陷 ID",
+            "type": "integer"
+          },
+          "comment": {
+            "description": "修复根因与验证说明",
+            "type": "string"
+          },
+          "resolvedBuild": {
+            "description": "解决版本（默认 trunk）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bugId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "finish_task",
+      "description": "登记禅道任务消耗工时并置为已完成（done）。需在插件实例开启 allowAgentFinishTask；永久禁止 AI 直接关闭（close）。",
+      "inputSchema": {
+        "properties": {
+          "comment": {
+            "description": "交付与自测摘要",
+            "type": "string"
+          },
+          "consumed": {
+            "description": "本次消耗工时（小时，默认 1）",
+            "type": "number"
+          },
+          "taskId": {
+            "description": "禅道任务 ID",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taskId"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "entityHooks": [
+    "after_transition"
+  ],
+  "scheduledJobs": [
+    {
+      "jobKey": "zentao_incremental_sync",
+      "displayName": "禅道增量镜像同步",
+      "description": "定时增量拉取配置范围内的禅道产品、项目、执行（迭代）、需求、任务与缺陷，幂等更新到 NexusWork 原生实体。",
+      "intervalSeconds": 600
+    }
+  ],
+  "supportsWebhook": true,
+  "supportsMultiInstance": true
+}
