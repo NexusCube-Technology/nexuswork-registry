@@ -4,7 +4,7 @@
   "description": "NexusWork 官方开源社区插件与工作空间套装索引源，通过 GitHub PR 审核上架。",
   "maintainer": "NexusWork Community",
   "homepage": "https://github.com/NexusCube-Technology/nexuswork-registry",
-  "updatedAt": "2026-12-18T09:19:09.562Z",
+  "updatedAt": "2026-12-19T02:39:32.767Z",
   "plugins": [
     {
       "key": "dingtalk_notification",
@@ -89,6 +89,35 @@
       ],
       "manifestUrl": "plugins/nacos-config/manifest.json",
       "readmeUrl": "plugins/nacos-config/README.md"
+    },
+    {
+      "key": "sentry_monitoring",
+      "displayName": "Sentry 线上异常与告警协同",
+      "subtitle": "降噪自动转单去重、抽屉脱敏堆栈与 Breadcrumbs、不死锁放量门禁与分权 MCP",
+      "version": "1.0.0",
+      "author": "NexusWork Official",
+      "category": "monitoring",
+      "description": "同时兼容 Sentry Cloud (sentry.io) 与企业自建 Self-Hosted Sentry。提供环境/级别/影响用户降噪自动转单（1 Issue = 1 卡片，回归自动唤醒）、实体抽屉脱敏堆栈与 Breadcrumbs 诊断、3 条不死锁放量门禁、AI 上下文自动堆栈注入与带防忽略红线的分权 MCP 工具。",
+      "minPlatformVersion": "0.1.1",
+      "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-sentry",
+      "runtime": {
+        "type": "container",
+        "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-sentry:1.0.0",
+        "port": 8080,
+        "healthPath": "/health",
+        "cpuLimit": "200m",
+        "memoryLimit": "256Mi"
+      },
+      "tags": [
+        "sentry",
+        "monitoring",
+        "error-tracking",
+        "apm",
+        "guard",
+        "mcp"
+      ],
+      "manifestUrl": "plugins/sentry-monitoring/manifest.json",
+      "readmeUrl": "plugins/sentry-monitoring/README.md"
     },
     {
       "key": "wecom_notification",

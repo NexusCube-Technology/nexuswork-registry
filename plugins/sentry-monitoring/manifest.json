@@ -1,0 +1,327 @@
+{
+  "key": "sentry_monitoring",
+  "displayName": "Sentry 线上异常与告警协同",
+  "category": "monitoring",
+  "categoryLabel": "监控与告警",
+  "description": "同时兼容 Sentry Cloud (sentry.io) 与企业自建 Self-Hosted Sentry。提供降噪自动转单（1 Issue = 1 卡片，回归自动唤醒）、抽屉内脱敏堆栈与 Breadcrumbs 诊断、3 条不死锁放量门禁、AI 上下文自动堆栈注入与分权 MCP 工具。",
+  "author": "NexusWork Official",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-sentry",
+  "tags": [
+    "sentry",
+    "monitoring",
+    "error-tracking",
+    "apm",
+    "guard",
+    "mcp",
+    "official"
+  ],
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-sentry:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "webhook",
+    "scheduled_job"
+  ],
+  "configSchema": [
+    {
+      "key": "sentryBaseUrl",
+      "label": "Sentry 服务地址",
+      "type": "url",
+      "required": true,
+      "defaultValue": "https://sentry.io",
+      "placeholder": "https://sentry.io 或 https://sentry.internal.company.com",
+      "helpText": "SaaS 用户保持默认 https://sentry.io，自建 Self-Hosted 填写企业内网根地址"
+    },
+    {
+      "key": "orgSlug",
+      "label": "Organization Slug（组织标识）",
+      "type": "text",
+      "required": true,
+      "placeholder": "如 acme-pay（Sentry URL 中的组织短名）",
+      "helpText": "位于 Sentry 控制台地址 /organizations/<orgSlug>/ 中"
+    },
+    {
+      "key": "authToken",
+      "label": "Auth Token (Bearer)",
+      "type": "password",
+      "required": true,
+      "secret": true,
+      "placeholder": "sntrys_... 或企业自建 Sentry User/Internal Integration Token",
+      "helpText": "AES-256-GCM 加密存储；只读需 project:read, event:read, org:read，标记解决另需 event:write"
+    },
+    {
+      "key": "autoSyncEnabled",
+      "label": "开启线上异常自动转单",
+      "type": "boolean",
+      "defaultValue": "false",
+      "helpText": "默认关闭（仅在实体抽屉「外部联动」按需搜索绑定）；开启后命中下方降噪门槛自动生成标准实体卡片（同一 Issue 永远合并去重）"
+    },
+    {
+      "key": "projectSlugs",
+      "label": "监控的 Sentry 项目 Slug",
+      "type": "text",
+      "placeholder": "payment-api,checkout-web（逗号分隔，留空覆盖组织下全部项目）",
+      "helpText": "限定巡检、转单与发布门禁覆盖的 Sentry 项目范围"
+    },
+    {
+      "key": "syncEnvironments",
+      "label": "监控环境过滤",
+      "type": "text",
+      "defaultValue": "production,prod",
+      "placeholder": "production,prod（逗号分隔，留空不限环境）",
+      "helpText": "过滤 dev/staging 偶发抖动，避免噪声污染看板"
+    },
+    {
+      "key": "minLevel",
+      "label": "自动转单最低异常级别",
+      "type": "select",
+      "defaultValue": "error",
+      "options": [
+        {
+          "value": "fatal",
+          "label": "仅 Fatal（最严格，仅致命崩溃转单）"
+        },
+        {
+          "value": "error",
+          "label": "Error 及以上（推荐）"
+        },
+        {
+          "value": "warning",
+          "label": "Warning 及以上"
+        }
+      ]
+    },
+    {
+      "key": "minAffectedUsers",
+      "label": "最低影响用户数阈值（Fatal 豁免）",
+      "type": "text",
+      "defaultValue": "1",
+      "placeholder": "1（填 5 表示至少影响 5 位用户才自动建单）",
+      "helpText": "过滤偶发单用户抖动；fatal 级别崩溃不受此阈值限制自动直通"
+    },
+    {
+      "key": "entityMapping",
+      "label": "实体类型与字段映射",
+      "type": "entity_mapping",
+      "helpText": "先保存并点「测试」拉取 Sentry 动态元数据，再将 Sentry Issue 映射到当前空间任意实体（如缺陷/故障单）"
+    },
+    {
+      "key": "guardMaxUnresolvedEvents",
+      "label": "放量门禁未解决高频事件上限",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "1000",
+      "placeholder": "1000",
+      "helpText": "用于 sentry.error_rate_below_threshold 门禁，近窗口内未解决报错累计事件数达到该值则拦截放量"
+    },
+    {
+      "key": "guardStatsPeriod",
+      "label": "放量门禁巡检时间窗口",
+      "type": "select",
+      "advanced": true,
+      "defaultValue": "1h",
+      "options": [
+        {
+          "value": "1h",
+          "label": "最近 1 小时（灰度放量推荐）"
+        },
+        {
+          "value": "24h",
+          "label": "最近 24 小时"
+        },
+        {
+          "value": "14d",
+          "label": "最近 14 天"
+        }
+      ]
+    },
+    {
+      "key": "allowAgentResolve",
+      "label": "允许 AI 通过 MCP 标记「下一版本解决」",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭；开启后 AI 修复代码提交后仅可标记 resolvedInNextRelease，代码级永久禁止 AI 静默忽略（ignore）线上故障"
+    },
+    {
+      "key": "webhookSecret",
+      "label": "Sentry Webhook Client Secret",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "可选：用于校验 Sentry Internal Integration 推送的 Sentry-Hook-Signature (HMAC-SHA256)"
+    },
+    {
+      "key": "signingSecret",
+      "label": "NexusWork 宿主双向 HMAC 签名密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "建议生产环境配置，与 NexusWork 宿主通信启用防重放签名校验"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "sentry.no_new_fatal_issues",
+      "displayName": "Sentry 无新增未解决 Fatal 崩溃",
+      "description": "实时检查监控项目在生产环境近窗口内是否存在未解决的 Fatal 级致命崩溃，适合挂载在灰度放量或全量上线流转边。"
+    },
+    {
+      "capabilityKey": "sentry.linked_issues_resolved",
+      "displayName": "Sentry 关联异常已解决或排入下一版本",
+      "description": "校验关联 Sentry Issue 均已处于 resolved 或 resolvedInNextRelease 状态（放行下一版本解决，避免发布死锁）。"
+    },
+    {
+      "capabilityKey": "sentry.error_rate_below_threshold",
+      "displayName": "Sentry 未解决高频异常未超阈值",
+      "description": "校验监控项目近窗口内未解决异常累计事件数低于设定上限，防止带着高频线上报错继续放量。"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "refresh_sync",
+      "displayName": "刷新 Sentry 异常状态",
+      "description": "实时拉取关联 Sentry Issue 最新事件数、影响用户数与解决状态。"
+    },
+    {
+      "actionKey": "resolve_in_next_release",
+      "displayName": "标记「下一版本解决」",
+      "description": "将关联 Sentry Issue 标记为 resolvedInNextRelease（待下个版本发版验证关闭，适合修复合入后执行）。",
+      "params": [
+        {
+          "key": "issueId",
+          "label": "目标 Sentry Issue ID（留空取首个关联异常）",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "actionKey": "resolve_now",
+      "displayName": "立即标记已解决",
+      "description": "人工确认该线上异常已修复并直接置为 resolved。",
+      "danger": true,
+      "params": [
+        {
+          "key": "issueId",
+          "label": "目标 Sentry Issue ID（留空取首个关联异常）",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "actionKey": "ignore_issue",
+      "displayName": "人工忽略该异常",
+      "description": "高危操作：人工确认忽略此 Sentry 异常（永久禁止 AI 越权调用）。",
+      "danger": true,
+      "params": [
+        {
+          "key": "issueId",
+          "label": "目标 Sentry Issue ID（留空取首个关联异常）",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "actionKey": "trigger_sync_now",
+      "displayName": "立即按降噪规则同步一次",
+      "description": "无需等待定时巡检周期，立即拉取命中降噪阈值的 Sentry 未解决异常并同步至工作空间看板。"
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "search_issues",
+      "description": "按 Sentry 查询语法（如 is:unresolved level:error）与项目/环境筛选线上异常（只读）。",
+      "inputSchema": {
+        "properties": {
+          "environment": {
+            "description": "环境过滤，如 production",
+            "type": "string"
+          },
+          "limit": {
+            "description": "返回数量上限（默认 15，最大 30）",
+            "type": "integer"
+          },
+          "query": {
+            "description": "Sentry 搜索语法，默认 is:unresolved",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_issue_latest_event",
+      "description": "读取指定 Sentry Issue 最新一次真实崩溃事件的脱敏堆栈帧（精确到文件/行号/函数）、Breadcrumbs 轨迹与请求摘要（只读）。",
+      "inputSchema": {
+        "properties": {
+          "issueId": {
+            "description": "Sentry Issue 数字 ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueId"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_release_health",
+      "description": "查询组织最近发版 Release 列表及关联异常概况（只读），辅助评估新版本稳定性。",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "description": "返回最近 Release 数量（默认 5，最大 15）",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "resolve_issue_in_next_release",
+      "description": "在完成缺陷修复后将 Sentry Issue 标记为「下一版本解决 (resolvedInNextRelease)」（需实例开启 allowAgentResolve；永久禁止 AI 静默 ignore 忽略故障）。",
+      "inputSchema": {
+        "properties": {
+          "issueId": {
+            "description": "Sentry Issue 数字 ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issueId"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentResolve"
+    }
+  ],
+  "scheduledJobs": [
+    {
+      "jobKey": "sentry_issue_sync",
+      "displayName": "Sentry 线上异常降噪兜底巡检",
+      "description": "每 10 分钟拉取命中降噪阈值的未解决异常，按动态映射规则幂等同步至原生实体。",
+      "intervalSeconds": 600
+    }
+  ],
+  "supportsWebhook": true,
+  "supportsMultiInstance": true,
+  "readmeMarkdown": "## Sentry 线上异常与告警协同插件（官方正式版）\n\n同时原生兼容 **Sentry Cloud (`https://sentry.io`)** 与企业内网 **Self-Hosted Sentry**，零多余侧栏页面，直接嵌入标准缺陷/发布看板、实体抽屉「外部联动」「上下文指令」与流转门禁弹窗。\n\n### 核心能力\n\n1. **降噪自动转单 + 1 Issue = 1 卡片 + 回归唤醒**：\n   - 默认按需在缺陷抽屉搜索绑定 Sentry 异常；开启自动转单后，仅命中监控环境（如 `production`）、最低级别（`error/fatal`）与影响用户门槛的高优报错才自动建单（`fatal` 崩溃豁免直通）；\n   - 同一报错爆发再多次也只更新原卡片（量级档位 `syncHash` 防写放大）；已修复问题在新版本 `regressed` 回归时自动推送高优唤醒通知。\n2. **双边动态实体类型映射**：\n   - 支持将 `Sentry Issue` 动态映射到当前空间的任意实体（研发空间映射为「缺陷」、SRE 空间映射为「线上故障单」），并按需映射级别优先级与字段。\n3. **抽屉脱敏堆栈诊断 + AI 5 层 Prompt 自动注入**：\n   - 在实体抽屉「外部联动」查看累计事件、影响用户、发版版本、脱敏 Top 堆栈帧与 Breadcrumbs；AI 认领缺陷时自动在「上下文指令」获得完整脱敏堆栈上下文。\n4. **3 条不死锁工作流放量与验收门禁**：\n   - `sentry.no_new_fatal_issues`（近窗口无新增未解 `fatal` 崩溃）\n   - `sentry.linked_issues_resolved`（放行 `resolved` 与 `resolvedInNextRelease`，彻底避免发布死锁）\n   - `sentry.error_rate_below_threshold`（近窗口未解决高频事件低于上限）\n5. **分权 MCP 工具与安全硬红线**：\n   - 开放 3 个只读工具（`search_issues` / `get_issue_latest_event` / `get_release_health`）与 1 个受控写工具（`resolve_issue_in_next_release`），**代码级永久禁止 AI 静默忽略线上故障**。\n",
+  "endpointUrl": ""
+}
