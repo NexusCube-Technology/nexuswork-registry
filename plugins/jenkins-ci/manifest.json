@@ -1,0 +1,289 @@
+{
+  "key": "jenkins_ci",
+  "displayName": "Jenkins",
+  "category": "ci",
+  "categoryLabel": "构建与发布流水线",
+  "description": "在实体详情的外部联动中绑定和继承 Jenkins Job（支持多层 Folder 与 Multibranch Pipeline），按实体分支自动隔离构建记录，自动提取脱敏失败日志喂给 AI，并提供通用构建门禁与分权 MCP 工具。",
+  "author": "NexusCube Technology",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-jenkins",
+  "tags": [
+    "jenkins",
+    "ci",
+    "cd",
+    "pipeline",
+    "build",
+    "guard",
+    "mcp"
+  ],
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jenkins:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "webhook"
+  ],
+  "configSchema": [
+    {
+      "key": "jenkinsBaseUrl",
+      "label": "Jenkins 服务地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://jenkins.company.com",
+      "helpText": "Jenkins 根地址（末尾无需斜杠）"
+    },
+    {
+      "key": "username",
+      "label": "Jenkins 用户名",
+      "type": "text",
+      "required": true,
+      "placeholder": "jenkins-bot 或 admin",
+      "helpText": "用于 Basic Auth 认证的 Jenkins 账号"
+    },
+    {
+      "key": "apiToken",
+      "label": "API Token / 密码",
+      "type": "password",
+      "required": true,
+      "secret": true,
+      "placeholder": "推荐在 Jenkins 个人设置中生成 API Token",
+      "helpText": "AES-256-GCM 加密存储；API Token 免 CSRF，若使用登录密码则自动换取 Jenkins-Crumb"
+    },
+    {
+      "key": "defaultFolder",
+      "label": "限定搜索目录（可选）",
+      "type": "text",
+      "placeholder": "如 payment（留空则从根路径递归搜索全部 Job）",
+      "helpText": "支持多层 Folder 路径（斜杠分隔），限定绑定弹窗与 list_jobs 的默认范围"
+    },
+    {
+      "key": "branchAttributeKeys",
+      "label": "实体分支属性名（逗号分隔）",
+      "type": "text",
+      "defaultValue": "特性分支,来源分支,发布分支,branch,ref",
+      "placeholder": "特性分支,来源分支,发布分支,branch,ref",
+      "helpText": "按顺序读取实体扩展属性中的分支名，用于 Multibranch 子任务定位或单 Job 构建参数/Git 分支隔离"
+    },
+    {
+      "key": "consoleTailLines",
+      "label": "失败日志提取行数",
+      "type": "text",
+      "defaultValue": "80",
+      "placeholder": "80",
+      "helpText": "构建失败时提取 consoleText 末尾的最大行数（范围 20~200），自动清除 ANSI 码并脱敏"
+    },
+    {
+      "key": "humanTaskNodeIds",
+      "label": "晋升至人工任务栏的节点 ID（可选）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "逗号分隔，如 executing_release（留空则仅展示在外部联动卡片内）",
+      "helpText": "当实体停留在上述节点时，自动将「触发构建」按钮同步展示到抽屉顶部人工操作区"
+    },
+    {
+      "key": "allowAgentTriggerBuild",
+      "label": "允许 AI 通过 MCP 触发构建",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭；开启后仍强制受下方高危 Job 黑名单正则拦截"
+    },
+    {
+      "key": "blockedAgentJobPattern",
+      "label": "禁止 AI 触发的 Job 名称正则",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "(?i)(prod|production|online)",
+      "placeholder": "(?i)(prod|production|online)",
+      "helpText": "命中此正则的 Job 代码级永久禁止 AI 通过 MCP 触发，仅允许人工确认执行"
+    },
+    {
+      "key": "webhookSecret",
+      "label": "Webhook 校验密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "可选：校验 Jenkins Notification / Generic Webhook 请求头 X-Webhook-Secret 或 X-Hub-Signature-256"
+    },
+    {
+      "key": "signingSecret",
+      "label": "NexusWork 宿主双向 HMAC 签名密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "建议生产环境配置，与 NexusWork 宿主通信启用防重放签名校验"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "jenkins.last_build_success",
+      "displayName": "Jenkins 关联构建已通过",
+      "description": "校验绑定/继承的 Jenkins Job（自动按当前实体分支隔离）最近一次构建为 SUCCESS；支持在门禁参数中传 jobPattern 正则仅校验匹配 Job。"
+    },
+    {
+      "capabilityKey": "jenkins.no_running_build",
+      "displayName": "Jenkins 无运行中构建",
+      "description": "校验绑定/继承的 Jenkins Job 当前不存在运行中的构建任务，防止构建未完成或并发覆盖。"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "trigger_build",
+      "displayName": "触发构建",
+      "description": "触发指定 Jenkins Job（自动识别普通构建与参数化构建，支持附加 KEY=VALUE 参数）。",
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentTriggerBuild",
+      "params": [
+        {
+          "key": "jobPath",
+          "label": "目标 Job 路径（留空取首个绑定 Job）",
+          "type": "text",
+          "placeholder": "payment/ledger-ci"
+        },
+        {
+          "key": "branch",
+          "label": "目标分支（Multibranch 或 BRANCH 参数）",
+          "type": "text",
+          "placeholder": "留空自动读取当前实体分支属性"
+        },
+        {
+          "key": "parameters",
+          "label": "附加构建参数（可选，每行 KEY=VALUE）",
+          "type": "textarea",
+          "placeholder": "RUN_TESTS=true\nENV=dev"
+        }
+      ]
+    },
+    {
+      "actionKey": "refresh_status",
+      "displayName": "刷新状态",
+      "description": "立即刷新绑定或继承的 Jenkins Job 最新构建记录。"
+    },
+    {
+      "actionKey": "get_console_tail",
+      "displayName": "查看失败日志",
+      "description": "拉取指定 Job 最近一次构建的控制台尾部日志（自动清除 ANSI 码并脱敏）。",
+      "params": [
+        {
+          "key": "jobPath",
+          "label": "目标 Job 路径",
+          "type": "text",
+          "placeholder": "payment/ledger-ci"
+        },
+        {
+          "key": "buildNumber",
+          "label": "构建号（留空取最近一次）",
+          "type": "text",
+          "placeholder": "418"
+        }
+      ]
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "list_jobs",
+      "description": "递归列出或按关键词搜索 Jenkins Job（只读），返回路径、类型（普通/多分支）与最新构建颜色。",
+      "inputSchema": {
+        "properties": {
+          "folder": {
+            "description": "限定目录路径（可选）",
+            "type": "string"
+          },
+          "query": {
+            "description": "按 Job 路径或名称模糊搜索（可选）",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_build_status",
+      "description": "查询指定 Jenkins Job 的最近构建列表（只读），支持按 branch 参数过滤只返回对应分支的构建。",
+      "inputSchema": {
+        "properties": {
+          "branch": {
+            "description": "按分支名过滤构建记录（可选）",
+            "type": "string"
+          },
+          "jobPath": {
+            "description": "Jenkins Job 路径，如 payment/ledger-ci",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobPath"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "get_console_tail",
+      "description": "拉取指定 Jenkins Job/构建号的控制台尾部日志（只读，已清除 ANSI 码并脱敏密钥）。",
+      "inputSchema": {
+        "properties": {
+          "branch": {
+            "description": "Multibranch 分支名（可选）",
+            "type": "string"
+          },
+          "buildNumber": {
+            "description": "构建号（留空取最近一次）",
+            "type": "integer"
+          },
+          "jobPath": {
+            "description": "Jenkins Job 路径",
+            "type": "string"
+          },
+          "lines": {
+            "description": "返回末尾行数（默认 80，最大 200）",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobPath"
+        ],
+        "type": "object"
+      },
+      "readOnly": true
+    },
+    {
+      "name": "trigger_build",
+      "description": "触发指定 Jenkins Job 构建。需在插件实例开启 allowAgentTriggerBuild，且禁止触发命中 blockedAgentJobPattern 黑名单的高危 Job。",
+      "inputSchema": {
+        "properties": {
+          "branch": {
+            "description": "目标分支名（可选）",
+            "type": "string"
+          },
+          "jobPath": {
+            "description": "Jenkins Job 路径",
+            "type": "string"
+          },
+          "parameters": {
+            "description": "参数化构建的键值对参数（可选）",
+            "type": "object"
+          }
+        },
+        "required": [
+          "jobPath"
+        ],
+        "type": "object"
+      },
+      "danger": true,
+      "allowAgentConfigKey": "allowAgentTriggerBuild"
+    }
+  ],
+  "supportsWebhook": true,
+  "supportsMultiInstance": true
+}

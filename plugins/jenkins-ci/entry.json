@@ -1,0 +1,28 @@
+{
+  "key": "jenkins_ci",
+  "displayName": "Jenkins",
+  "subtitle": "抽屉外部联动绑定/继承 Job、按分支隔离构建、失败日志喂给 AI、构建门禁与 MCP",
+  "version": "1.0.0",
+  "author": "NexusWork Official",
+  "category": "ci",
+  "description": "在实体详情的外部联动中绑定和继承 Jenkins Job（支持多层 Folder 与 Multibranch Pipeline），按实体分支自动隔离构建记录，自动提取脱敏失败日志喂给 AI，并提供通用构建门禁与分权 MCP 工具。",
+  "minPlatformVersion": "0.1.1",
+  "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-jenkins",
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-jenkins:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "tags": [
+    "jenkins",
+    "ci",
+    "cd",
+    "pipeline",
+    "build",
+    "guard",
+    "mcp"
+  ]
+}
