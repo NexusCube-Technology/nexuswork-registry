@@ -1,0 +1,28 @@
+{
+  "key": "harbor_registry",
+  "displayName": "Harbor",
+  "subtitle": "镜像仓库绑定/继承、可配置 Tag 匹配、手动钉选、安全扫描概览、镜像门禁与 MCP",
+  "version": "1.0.0",
+  "author": "NexusWork Official",
+  "category": "registry",
+  "description": "在实体详情的外部联动中绑定和继承 Harbor 镜像仓库，支持按 Commit Hash、分支、版本号、自定义模板或手动钉选匹配镜像 Tag，展示推送信息与只读安全扫描概览，并提供通用镜像门禁与只读优先 MCP 工具。",
+  "minPlatformVersion": "0.1.1",
+  "homepage": "https://github.com/NexusCube-Technology/nexuswork-plugin-harbor",
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-harbor:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "tags": [
+    "harbor",
+    "docker",
+    "oci",
+    "registry",
+    "container",
+    "guard",
+    "mcp"
+  ]
+}

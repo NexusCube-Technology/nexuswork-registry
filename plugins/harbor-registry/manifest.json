@@ -1,0 +1,301 @@
+{
+  "key": "harbor_registry",
+  "displayName": "Harbor",
+  "category": "registry",
+  "categoryLabel": "制品与配置中心",
+  "description": "在实体详情的外部联动中绑定和继承 Harbor 镜像仓库，支持按 Commit Hash、分支、版本号、自定义模板或手动钉选匹配镜像 Tag，展示推送信息与只读安全扫描概览，并提供通用镜像门禁与只读优先 MCP 工具。",
+  "author": "NexusCube Technology",
+  "version": "1.0.0",
+  "homepageUrl": "https://github.com/NexusCube-Technology/nexuswork-plugin-harbor",
+  "tags": [
+    "harbor",
+    "docker",
+    "oci",
+    "registry",
+    "container",
+    "guard",
+    "mcp"
+  ],
+  "runtime": {
+    "type": "container",
+    "image": "ghcr.io/nexuscube-technology/nexuswork-plugin-harbor:1.0.0",
+    "port": 8080,
+    "healthPath": "/health",
+    "cpuLimit": "200m",
+    "memoryLimit": "256Mi"
+  },
+  "traits": [
+    "entity_panel",
+    "action",
+    "guard",
+    "prompt_context",
+    "mcp_tool",
+    "webhook"
+  ],
+  "configSchema": [
+    {
+      "key": "harborBaseUrl",
+      "label": "Harbor 服务地址",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://harbor.company.com",
+      "helpText": "Harbor 2.x 根地址（末尾无需斜杠）"
+    },
+    {
+      "key": "username",
+      "label": "用户名 / Robot 账号",
+      "type": "text",
+      "required": true,
+      "placeholder": "robot$project+nexuswork",
+      "helpText": "推荐使用最小权限的 Harbor Robot Account（需 Artifact Read、Repository Read，按需授予 Scan Create）"
+    },
+    {
+      "key": "password",
+      "label": "密码 / Robot Secret",
+      "type": "password",
+      "required": true,
+      "secret": true,
+      "placeholder": "Harbor Robot Secret 或账号密码",
+      "helpText": "AES-256-GCM 加密存储"
+    },
+    {
+      "key": "tagMatchMode",
+      "label": "镜像 Tag 匹配模式",
+      "type": "select",
+      "defaultValue": "auto",
+      "helpText": "按团队 CI 打 Tag 规范选择；抽屉内始终支持通过「关联指定镜像」手动钉选覆盖自动规则",
+      "options": [
+        {
+          "value": "auto",
+          "label": "自动综合匹配（Commit Hash → 版本号 → 分支）"
+        },
+        {
+          "value": "commit_sha",
+          "label": "按 Commit Hash（短 SHA / OCI revision）"
+        },
+        {
+          "value": "branch",
+          "label": "按分支名归一化匹配"
+        },
+        {
+          "value": "version",
+          "label": "按版本号匹配"
+        },
+        {
+          "value": "template",
+          "label": "自定义 Tag 模板（高级配置填写）"
+        },
+        {
+          "value": "pin_only",
+          "label": "仅手动关联指定镜像"
+        }
+      ]
+    },
+    {
+      "key": "tagAttributeKeys",
+      "label": "实体匹配属性名",
+      "type": "text",
+      "defaultValue": "Harbor镜像,镜像Tag,imageTag,image_tag,发布基线SHA,commitSha,commit_sha,发布版本,版本号,version,来源分支,特性分支,branch",
+      "placeholder": "Harbor镜像,镜像Tag,imageTag,image_tag,发布基线SHA,commitSha,commit_sha,发布版本,版本号,version,来源分支,特性分支,branch",
+      "helpText": "逗号分隔；原生兼容内置 GitLab 插件回写的多仓「发布基线SHA」格式与单值 commitSha"
+    },
+    {
+      "key": "tagPatternTemplate",
+      "label": "自定义 Tag 模板（template 模式生效）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "例：dev-{{short_sha}} 或 {{branch_slug}}-{{short_sha}} 或 v{{version}}*",
+      "helpText": "可用变量：{{short_sha}}、{{sha}}、{{version}}、{{branch}}、{{branch_slug}}、{{entity_code}}、{{repo}}，支持 * 通配符"
+    },
+    {
+      "key": "pinAttributeKey",
+      "label": "手动关联回写属性名",
+      "type": "text",
+      "advanced": true,
+      "defaultValue": "Harbor镜像",
+      "placeholder": "Harbor镜像",
+      "helpText": "执行「关联指定镜像」后增量写回当前实体的扩展属性名（多仓库共存格式 repoA=tag1; repoB=tag2）"
+    },
+    {
+      "key": "defaultProject",
+      "label": "默认 Harbor 项目过滤",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "留空表示检索账号可见的全部 Harbor 项目",
+      "helpText": "填写 Harbor 项目名（如 payment）以限定绑定弹窗与 list_artifacts 的检索范围"
+    },
+    {
+      "key": "humanTaskNodeIds",
+      "label": "晋升至人工任务栏的节点 ID（可选）",
+      "type": "text",
+      "advanced": true,
+      "placeholder": "逗号分隔（留空则仅展示在外部联动卡片内）",
+      "helpText": "当实体处于指定节点时，将「关联指定镜像」动作同步展示到抽屉顶部人工任务区"
+    },
+    {
+      "key": "allowAgentTriggerScan",
+      "label": "允许 AI 通过 MCP 触发镜像安全扫描",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "默认关闭；开启后 AI 可调用 trigger_scan 对指定镜像发起扫描（绝不提供删除镜像等破坏性写工具）"
+    },
+    {
+      "key": "webhookSecret",
+      "label": "Webhook 校验密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "可选：校验 Harbor Webhook 请求头 Authorization 或 X-Harbor-Token"
+    },
+    {
+      "key": "insecureSkipVerify",
+      "label": "跳过 TLS 证书校验（仅自签证书内网 Harbor 开启）",
+      "type": "boolean",
+      "advanced": true,
+      "defaultValue": "false",
+      "helpText": "如企业内网 Harbor 使用自签 HTTPS 证书可开启"
+    },
+    {
+      "key": "signingSecret",
+      "label": "NexusWork 宿主双向 HMAC 签名密钥",
+      "type": "password",
+      "secret": true,
+      "advanced": true,
+      "helpText": "建议生产环境配置，与 NexusWork 宿主通信启用防重放签名校验"
+    }
+  ],
+  "guardChecks": [
+    {
+      "capabilityKey": "harbor.artifact_exists",
+      "displayName": "Harbor 关联镜像已就绪",
+      "description": "校验绑定或继承的 Harbor 仓库中已存在与当前实体（按配置规则或手动关联）匹配的镜像制品；支持在门禁参数中传 repoPattern 正则仅校验匹配仓库。"
+    },
+    {
+      "capabilityKey": "harbor.scan_passed",
+      "displayName": "Harbor 镜像安全扫描通过（可选）",
+      "description": "供有强合规需求的团队按需配置：校验匹配镜像无高于阈值级别的漏洞（参数 maxSeverity 默认 Critical，可选 High；requireScanned=true 时要求已完成扫描）。"
+    }
+  ],
+  "actions": [
+    {
+      "actionKey": "pin_artifact",
+      "displayName": "关联指定镜像",
+      "description": "手动选择当前 Harbor 仓库中的指定 Tag 关联到当前实体，增量写回实体扩展属性（优先级高于自动匹配）。",
+      "params": [
+        {
+          "key": "repository",
+          "label": "Harbor 仓库",
+          "type": "text",
+          "required": true,
+          "placeholder": "payment/ledger-api"
+        },
+        {
+          "key": "tag",
+          "label": "镜像 Tag（留空表示取消手动关联）",
+          "type": "text",
+          "placeholder": "a91e4b28"
+        }
+      ]
+    },
+    {
+      "actionKey": "trigger_scan",
+      "displayName": "触发安全扫描",
+      "description": "调用 Harbor 扫描器（如 Trivy）对当前匹配镜像发起一次漏洞扫描。",
+      "allowAgentConfigKey": "allowAgentTriggerScan",
+      "params": [
+        {
+          "key": "repository",
+          "label": "Harbor 仓库",
+          "type": "text",
+          "required": true,
+          "placeholder": "payment/ledger-api"
+        },
+        {
+          "key": "reference",
+          "label": "镜像 Tag 或 Digest",
+          "type": "text",
+          "required": true,
+          "placeholder": "a91e4b28 或 sha256:..."
+        }
+      ]
+    }
+  ],
+  "mcpTools": [
+    {
+      "name": "list_artifacts",
+      "description": "查询 Harbor 仓库最近的镜像列表（包含 Tag、Digest、体积、架构、推送时间与扫描概览），支持按关键词过滤。",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "description": "返回条数上限（默认 15，最大 30）",
+            "type": "integer"
+          },
+          "query": {
+            "description": "可选：按 Tag 或 Digest 子串过滤",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Harbor 仓库全名（如 payment/ledger-api），留空时自动读取当前实体绑定的首个仓库",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "entityScoped": true,
+      "readOnly": true
+    },
+    {
+      "name": "get_artifact_detail",
+      "description": "查询单个 Harbor 镜像的完整元数据（拉取地址、Digest、OCI revision 注解、体积、架构）及可选的安全扫描报告摘要。",
+      "inputSchema": {
+        "properties": {
+          "includeVulnDetail": {
+            "description": "是否附带扫描出的漏洞明细（默认 false，仅在明确排查漏洞时开启）",
+            "type": "boolean"
+          },
+          "reference": {
+            "description": "镜像 Tag 或 sha256 Digest",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Harbor 仓库全名（如 payment/ledger-api）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "readOnly": true
+    },
+    {
+      "name": "trigger_scan",
+      "description": "对指定 Harbor 镜像发起一次安全扫描（默认关闭，需管理员在插件设置开启 allowAgentTriggerScan）。",
+      "inputSchema": {
+        "properties": {
+          "reference": {
+            "description": "镜像 Tag 或 sha256 Digest",
+            "type": "string"
+          },
+          "repository": {
+            "description": "Harbor 仓库全名（如 payment/ledger-api）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository",
+          "reference"
+        ],
+        "type": "object"
+      },
+      "entityScoped": true,
+      "allowAgentConfigKey": "allowAgentTriggerScan"
+    }
+  ],
+  "supportsWebhook": true,
+  "supportsMultiInstance": true
+}
